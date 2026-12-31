@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Route control room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#12303c);--land:light-dark(#fbfbf2,#0d1c24);--card:light-dark(#fff,#152a35);--ink:light-dark(#13242e,#eaf3f5);--soft:light-dark(#47606d,#a5bdc7);--line:light-dark(#cfd6cd,#2c4552);--brown:light-dark(#a8551b,#e09a62);--go:light-dark(#d6127e,#ff5cb0);--goink:light-dark(#fff,#21000f);--tint:light-dark(#fbe3f0,#43182f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}h1{font-size:clamp(28px,4vw,38px)}h2{font-size:22px}h3{font-size:17px}
+p{margin:0;max-width:68ch}small,.s{font-size:14px;color:var(--soft)}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px}
+.name{font-weight:800;font-size:18px;padding-block:14px}
+nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:15px 11px 11px;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:var(--go);font-weight:800}
+button,input,select{font:inherit;color:inherit}
+button,.btn{display:inline-block;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:6px;background:transparent;cursor:pointer;font-weight:600}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.go{background:var(--go);border-color:var(--go);color:var(--goink)}.go:hover{background:color-mix(in srgb,var(--go) 85%,var(--ink))}
+.link{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input,select{min-height:44px;width:100%;padding:8px 12px;border:1.5px solid var(--soft);border-radius:6px;background:var(--card);font-size:16px}
+label{display:block;font-weight:600}label small{display:block;font-weight:400}
+button:disabled{opacity:.45;cursor:default}
+main{padding-block:26px 40px;min-height:70vh}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.top>div:first-child{flex:1 1 340px}.top p{margin-top:8px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 330px;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--card)}
+#map{position:relative;height:570px;background:var(--land);overflow:hidden}
+#map svg{position:absolute;inset:0;width:100%;height:100%}
+.zone{position:absolute;font-weight:800;font-size:17px;z-index:1}
+.node{position:absolute;transform:translate(-50%,-50%);z-index:2;min-height:52px;padding:7px 9px;background:var(--card);border:2px solid var(--ink);border-radius:8px;font-size:15px;line-height:1.2;text-align:center}
+.node:hover{background:var(--card);box-shadow:0 0 0 3px var(--line)}
+.node span{display:block;font-weight:400;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.node.on{border-color:var(--go);box-shadow:0 0 0 3px var(--tint)}
+.node.sel{background:var(--tint)}.node.bad{border-style:dashed;border-color:var(--brown)}.node.bad b::before{content:"✕ ";color:var(--brown)}
+.node.help{border-radius:26px;border-width:1.5px}
+aside{border-left:1.5px solid var(--ink);padding:18px;height:570px;overflow:auto}
+aside h2{margin-bottom:6px}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 6px;font-weight:400}
+.rt b{font-weight:600}.rt[aria-pressed=true]{background:var(--tint)}
+.rt small{grid-column:1/-1}
+.st{font-size:14px;font-weight:600;white-space:nowrap}
+.st.use{color:var(--go)}.st.no{color:var(--brown)}.st.off{color:var(--soft)}
+.what{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 18px;margin-top:16px;border-radius:8px;background:var(--sea)}
+.what label{flex:none}.what select{width:auto;max-width:100%;flex:0 1 330px}.what p{flex:1 1 300px}
+.list{border-top:1.5px solid var(--ink)}
+.item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) auto;gap:10px 24px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.item>div:last-child{justify-content:end}
+.mono{font-variant-numeric:tabular-nums;font-weight:600;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.sec{margin-top:34px}.sec>h2,.two h2{margin-bottom:4px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--soft);font-weight:600}
+th,td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ink)}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--tint);font-size:14px;font-weight:600}
+.sw{position:relative;width:50px;min-height:28px;height:28px;padding:0;border-radius:14px;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--ink)}
+.sw[aria-checked=true]{background:var(--ink)}.sw[aria-checked=true]::after{left:25px;background:var(--card)}
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);padding:24px}
+dialog::backdrop{background:#0b1a22a8}
+dialog form,.stack2{display:grid;gap:16px}dialog .row.end{justify-content:end;margin-top:6px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{border:1.5px solid var(--soft);border-radius:8px;padding:12px;cursor:pointer}.pick label:has(:checked){border-color:var(--go);background:var(--tint)}
+.pick input{width:18px;min-height:18px;height:18px;margin:0 6px 0 0;vertical-align:-3px;accent-color:var(--go)}
+pre{margin:0;padding:12px;border-radius:6px;background:var(--land);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+ol.steps,ul.pl{margin:0;padding:0;list-style:none}ol.steps li{display:grid;grid-template-columns:28px 1fr auto;padding:7px 0;border-bottom:1px solid var(--line)}
+ol.steps .wait{color:var(--soft)}ol.steps .now{font-weight:800}ol.steps .bad{color:var(--brown);font-weight:600}
+ul.pl li{padding:6px 0 6px 20px;position:relative}ul.pl li::before{content:"";position:absolute;left:3px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--go)}
+.note{padding:12px 14px;border-radius:8px;background:var(--sea)}
+footer{border-top:1px solid var(--line);padding-block:10px 24px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--land);padding:10px 18px;border-radius:8px;z-index:9;max-width:calc(100vw - 32px)}#toast:empty{display:none}
+.start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
+@media(max-width:940px){.board{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1.5px solid var(--ink);height:auto}#map{height:500px}}
+@media(max-width:640px){#map{height:600px}.item,.two,.start{grid-template-columns:minmax(0,1fr)}.item>div:last-child{justify-content:start}.node{font-size:14px;padding:6px 4px}.pick{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{border:0;padding:3px 0 3px 8em;position:relative}.stack td::before{content:attr(data-l);position:absolute;left:0;color:var(--soft)}.stack tr{border-bottom:1px solid var(--line)}}
+</style></head><body>
+<header><div class="wrap"><div class="name">Route control room</div><nav id="nav" aria-label="Sections"></nav></div></header>
+<main class="wrap" id="main"></main>
+<footer><div class="wrap row"><small style="flex:1 1 300px">This is a design. The addresses, people and speeds are made up, and nothing is connected.</small><button class="link" id="motion" data-a="motion"></button><button class="link" data-a="empty">See it as a new user</button><button class="link" data-a="reset">Back to the sample setup</button></div></footer>
+<dialog id="dlg" aria-labelledby="dt"></dialog><div id="toast" role="status"></div>
+<script>
+{
+  const $ = (q) => document.querySelector(q),
+    esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`),
+    copy = (o) => JSON.parse(JSON.stringify(o));
+  const LIVE = document.body.hasAttribute("data-live");
+  const KIND = {
+    direct: { n: "Direct", s: 60, d: "Fastest. Goes straight to the server." },
+    cf: { n: "Cloudflare", s: 45, d: "Hides the server behind Cloudflare." },
+    asym: { n: "Asymmetric", s: 28, d: "Uploads through DNS. Downloads come straight back." },
+    dns: { n: "DNS only", s: 5, d: "Slowest, but the last to be blocked." },
+  };
+  const SAMPLE = {
+    servers: [
+      { id: "e1", name: "Relay server", in: 1, ip: "203.0.113.24", load: 22 },
+      { id: "x1", name: "Server 1", ip: "198.51.100.10", load: 41, down: ["198.51.100.10"], dom: ["north.example"], cf: "img.example" },
+      { id: "x2", name: "Server 2", ip: "192.0.2.77", load: 9, down: ["192.0.2.77"], dom: ["south.example"] },
+    ],
+    off: [],
+    limit: false,
+    sim: "",
+    people: [
+      ["Person A", 62, 100, "2 min ago", 1],
+      ["Person B", 18, 100, "1 hour ago", 1],
+      ["Person C", 91, 100, "now", 1],
+      ["Person D", 4, 50, "3 days ago", 0],
+    ],
+    log: [
+      { t: "Today 09:14", m: "Server 2 was installed and tested" },
+      { t: "Yesterday 18:40", m: "south.example was added to Server 2" },
+      { t: "Yesterday 11:02", m: "Practice: Server 1 cut off for 60 seconds. Everyone moved to Server 2 in 20 seconds" },
+    ],
+  };
+  let S = LIVE ? { servers: [], raw: [], off: [], limit: false, sim: "", people: [], log: [] } : copy(SAMPLE),
+    sel = null,
+    timer = null;
+  const PAGES = { map: "Map", servers: "Servers", routes: "Routes", addresses: "Addresses", people: "People", history: "History" };
+  if (LIVE) delete PAGES.addresses;
+  const page = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "map");
+  const srv = (id) => S.servers.find((s) => s.id === id) || (S.panel?.id === id ? S.panel : undefined),
+    ins = () => S.servers.filter((s) => s.in),
+    outs = () => S.servers.filter((s) => !s.in);
+  const routes = () => {
+    if (LIVE)
+      return S.raw.map((q) => {
+        const via = q.via ? srv(q.via) : null,
+          x = srv(q.x);
+        return {
+          ...q,
+          via,
+          x,
+          speed: Math.round(KIND[q.k].s * (via ? 0.8 : 1) * (x === outs()[0] ? 1 : 0.94)),
+          name: KIND[q.k].n + " to " + x.name,
+        };
+      });
+    const a = [];
+    for (const via of [null, ...ins()])
+      for (const x of outs())
+        for (const k of ["direct", "cf", "asym", "dns"]) {
+          if (k === "cf" && (!x.cf || via)) continue;
+          if ((k === "dns" || k === "asym") && !x.dom.length) continue;
+          const id = [via ? via.id : "p", x.id, k].join("-");
+          a.push({
+            id,
+            via,
+            x,
+            k,
+            first: x === outs()[0],
+            speed: Math.round(KIND[k].s * (via ? 0.8 : 1) * (x === outs()[0] ? 1 : 0.94)),
+            name: KIND[k].n + " to " + x.name,
+          });
+        }
+    return a;
+  };
+  const works = (r) => {
+    const [w, id] = S.sim.split(":");
+    if (S.off.includes(r.id)) return "off";
+    if (LIVE && r.test && r.test.s === null) return "no";
+    if (w === "down" && (r.x.id === id || r.via?.id === id)) return "no";
+    if (w === "ip") {
+      if (r.via?.id === id) return "no";
+      if (r.x.id === id && (r.k === "direct" || (r.k === "asym" && !r.x.down.some((d) => d !== r.x.ip)))) return "no";
+    }
+    if (w === "cf" && r.k === "cf") return "no";
+    if (w === "dns" && r.k !== "dns") return "no";
+    return "ok";
+  };
+  const best = (rs) => rs.filter((r) => works(r) === "ok").sort((a, b) => b.speed - a.speed)[0];
+  const state = (r, b) => {
+    const w = works(r);
+    if (w === "ok" && LIVE && !r.test) return ["off", "Not tested"];
+    return w === "ok"
+      ? b && b.id === r.id
+        ? ["use", LIVE ? "Best now" : "In use"]
+        : ["ok", "Ready"]
+      : w === "no"
+        ? ["no", LIVE && r.test && r.test.s === null ? "Not working" : "Blocked"]
+        : ["off", "Off"];
+  };
+  const sp = (r) =>
+    LIVE
+      ? r.untested
+        ? "Only a phone can test this"
+        : r.test
+          ? (r.test.s === null
+              ? "No answer"
+              : r.test.mbit !== undefined
+                ? r.test.mbit + " Mbit/s"
+                : (r.own ? "The server answers in " : "Answers in ") + r.test.s + " s") +
+            ", tested " +
+            new Date(r.test.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : "Not tested yet"
+      : "About " + r.speed + " Mbit/s";
+  const legs = (r) => {
+    const a = r.via ? r.via.id : "p",
+      e = r.x.id,
+      o = r.via ? [["p", a]] : [];
+    if (r.k === "direct") o.push([a, e]);
+    if (r.k === "cf") o.push([a, "cf"], ["cf", e]);
+    if (r.k === "dns") o.push([a, "dns"], ["dns", e]);
+    if (r.k === "asym") o.push([a, "dns"], ["dns", e], [e, a, 1]);
+    return o;
+  };
+  const log = (m) => S.log.unshift({ t: "Just now", m });
+  const toast = (m) => {
+    $("#toast").textContent = m;
+    clearTimeout(timer);
+    timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
+  };
+  const V = {};
+  /* Home relays, only on our own page: see tunnel/homes.py for what a home reports. */
+  const homes = () => S.homes || [],
+    hgb = (b) => (b && b < 1e8 ? "Under 0.1" : (b / 1e9).toFixed(b && b < 1e10 ? 1 : 0)),
+    many = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+  const hstate = (h) =>
+    !h.at
+      ? ["off", "Never connected yet"]
+      : !h.on
+        ? ["no", "Off since " + new Date(h.at * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })]
+        : h.gb && h.used >= h.gb * 1e9
+          ? ["no", "Paused, this month’s data is used up"]
+          : h.direct === false
+            ? ["no", "On, but its router blocks phones"]
+            : ["ok", "On"];
+  const hup = (h) => hstate(h)[0] === "ok";
+  const hphones = (h) => (h.on ? (h.phones ? many(h.phones, "phone") + " connected" : "No phones connected") : "");
+  const hused = (h) => (h.at ? `${hgb(h.used)} of ${+h.gb} GB this month, up to ${+h.mbit} Mbit/s` : "");
+  /* Moves unless the device asks for less motion. Our own live page always starts moving, because Remote Desktop
+   makes Windows ask for less motion. The button under the page overrides both. */
+  let motion = null;
+  try {
+    motion = localStorage.getItem("motion");
+  } catch {}
+  const isStill = () => (motion ? motion === "off" : matchMedia("(prefers-reduced-motion:reduce)").matches);
+  const showMotion = () => {
+    document.documentElement.classList.toggle("still", isStill());
+    const b = $("#motion");
+    if (b) b.textContent = isStill() ? "Play animation" : "Pause animation";
+  };
+  const motionButton = '<button class="link" id="motion" data-a="motion"></button>';
+  const head = (h, p, b = "") => `<div class="top"><div><h1>${h}</h1><p>${p}</p></div><div class="row">${b}</div></div>`;
+  V.map = () => {
+    const rs = routes(),
+      b = best(rs);
+    if (!outs().length)
+      return `<h1>Set up your first servers</h1><p style="margin-top:8px">You need at least one exit server. The dashboard installs everything on it.</p>
+ <div class="start"><div><h2>Add an exit server</h2><p class="s" style="margin:8px 0 14px">Traffic leaves to the internet here, so it stands where the internet is open. Rent one with Ubuntu or Debian from any provider.</p><button class="go" data-a="add" data-v="out">Add exit server</button></div>
+ <div><h2>Add a relay server</h2><p class="s" style="margin:8px 0 14px">Optional, everything works without one. It passes traffic on to your exit servers when phones can’t reach those, for example because it is in the phones’ own country.</p>${ins().length ? `<b>${esc(ins()[0].name)} is ready</b>` : '<button data-a="add" data-v="in">Add relay server</button>'}</div>
+ <div><h2>Invite your people</h2><p class="s" style="margin:8px 0 14px">Each person gets one link, which works on all your servers.</p><button disabled>Add an exit server first</button></div></div>`;
+    const n = rs.filter((r) => works(r) === "ok").length;
+    return (
+      head(
+        b
+          ? LIVE && !S.sim
+            ? rs.filter((r) => r.test && works(r) === "ok").length +
+              " of " +
+              rs.filter((r) => r.test && works(r) !== "off").length +
+              " tested routes work"
+            : n + " of " + rs.length + " routes working"
+          : "No route is working",
+        b
+          ? LIVE
+            ? `Phones pick the best by themselves. By the last test that is ${esc(b.name)}.`
+            : `Phones are using ${esc(b.name)}, about ${b.speed} Mbit/s.`
+          : "Nobody can connect right now.",
+        '<button data-a="test">Test every route</button>' + '<button class="go" data-a="add">Add server</button>',
+      ) +
+      `<div class="board"><div id="map"></div><aside id="side"></aside></div>
+ <div class="what"><label for="sim">What happens if</label><select id="sim">${[
+   ["", "nothing is blocked"],
+   ...S.servers.flatMap((s) => [
+     ["ip:" + s.id, `${s.name}'s address is blocked`],
+     ["down:" + s.id, `${s.name} breaks down`],
+   ]),
+   ...(LIVE ? [] : [["cf", "Cloudflare is blocked"]]),
+   ["dns", "only DNS still works"],
+ ]
+   .map(([v, t]) => `<option value="${v}"${v === S.sim ? " selected" : ""}>${esc(t)}</option>`)
+   .join(
+     "",
+   )}</select><p>${S.sim ? (b ? `Phones move to <b>${esc(b.name)}</b>${b.via ? " through " + esc(b.via.name) : ""}${LIVE ? "" : `, about ${b.speed} Mbit/s`}.${b.k === "dns" ? " Enough for messages and light browsing." : ""}` : "<b>Everyone is cut off.</b> Add another server to cover this.") : "Pick a problem to see which routes survive. This only changes the picture."}</p></div>`
+    );
+  };
+  const side = () => {
+    const el = $("#side");
+    if (!el) return;
+    const rs = routes(),
+      b = best(rs);
+    const btn = (r) => {
+      const [c, t] = state(r, b);
+      return `<button class="rt" data-a="sel" data-v="${r.id}" aria-pressed="${sel === r.id}"><b>${esc(r.name)}</b><span class="st ${c}">${t}</span><small>${sp(r)}${S.limit && r.k === "dns" ? ", Telegram only" : ""}</small></button>`;
+    };
+    const s = srv(sel);
+    if (s) {
+      el.innerHTML = `<button class="link" data-a="sel" data-v="">All routes</button><h2>${esc(s.name)}</h2><p class="mono">${s.ip}</p><p class="s">${s.in ? "Relay. Passes traffic on and stores no accounts." : "Exit. Traffic leaves to the internet here."}</p><div class="row" style="margin:14px 0">${LIVE ? "" : `<button data-a="ip" data-v="${s.id}">Change address</button>`}<button data-a="manage" data-v="${s.id}">Manage</button></div><h3 style="margin:18px 0 4px">Routes using it</h3>${
+        rs
+          .filter((r) => r.x === s || r.via === s)
+          .map(btn)
+          .join("") || '<p class="s">None yet.</p>'
+      }`;
+      return;
+    }
+    if (sel === "homes") {
+      el.innerHTML = `<button class="link" data-a="sel" data-v="">All routes</button><h2>Home relays</h2><p class="s">Homes abroad that pass phones on to ${esc(srv("exit")?.name || "your server")}. Websites see the server, not the home.</p><div style="margin-top:14px">${homes()
+        .map((h) => {
+          const [c, t] = hstate(h);
+          return `<div style="padding:9px 6px;border-bottom:1px solid var(--line)"><b style="font-weight:600">${esc(h.name)}</b><br><span class="st ${c}" style="white-space:normal">${esc(t)}</span><br><small>${[hphones(h), hused(h)].filter(Boolean).join("<br>")}</small></div>`;
+        })
+        .join("")}</div><p style="margin-top:12px"><a href="#homes" style="color:inherit">Limits and adding homes</a></p>`;
+      return;
+    }
+    if (sel === "cf" || sel === "dns") {
+      el.innerHTML = `<button class="link" data-a="sel" data-v="">All routes</button><h2>${sel === "cf" ? "Cloudflare" : "DNS resolvers"}</h2><p class="s">${sel === "cf" ? "Carries traffic through its own addresses, so the server’s address stays hidden." : "Ordinary name lookup servers that phones can reach. " + (ins().length ? "The relay server picks the 50 that answer best again every day." : "Each phone tests them and picks its own.")}</p><h3 style="margin:18px 0 4px">Routes using it</h3>${rs
+        .filter((r) => (sel === "cf" ? r.k === "cf" : r.k === "dns" || r.k === "asym"))
+        .map(btn)
+        .join("")}`;
+      return;
+    }
+    el.innerHTML =
+      `<h2>Routes</h2><p class="s">Phones measure these and pick the fastest. Select one to trace it.</p>` +
+      [null, ...ins()]
+        .map(
+          (v) =>
+            `<h3 style="margin:18px 0 4px">${v ? "Through " + esc(v.name) : "From the phone"}</h3>` +
+            rs
+              .filter((r) => r.via === v)
+              .map(btn)
+              .join(""),
+        )
+        .join("");
+  };
+  const drawMap = () => {
+    const m = $("#map");
+    if (!m) return;
+    const W = m.clientWidth,
+      H = m.clientHeight,
+      up = W < 560,
+      P = {},
+      rs = routes(),
+      b = best(rs);
+    const at = (id, u, v) => (P[id] = up ? [v * W, u * H] : [u * W, v * H]);
+    at("p", up ? 0.1 : 0.095, 0.5);
+    const li = [...ins().map((s) => s.id), "dns"];
+    li.forEach((id, i) =>
+      at(id, up ? (id === "dns" ? 0.335 : 0.24) : 0.35, li.length === 1 ? 0.8 : ((i + 1) / (li.length + 1)) * (up ? 1 : 1.05)),
+    );
+    at("cf", up ? 0.6 : 0.61, up ? 0.2 : 0.14);
+    const lo = outs();
+    lo.forEach((s, i) => at(s.id, up && lo.length > 2 ? (i % 2 ? 0.74 : 0.88) : 0.86, (i + 1) / (lo.length + 1)));
+    const hs = homes(),
+      hx = hs.length && P.exit;
+    if (hx) at("homes", up ? 0.6 : 0.61, up ? 0.8 : 0.86);
+    const E = {};
+    for (const r of rs)
+      for (const [a, z, d] of legs(r)) {
+        const k = [a, z, d || 0].join(">");
+        (E[k] ??= { a, z, d, r: [] }).r.push(r);
+      }
+    const tr = rs.find((r) => r.id === sel),
+      cur = tr || (S.servers.some((s) => s.id === sel) || sel === "cf" || sel === "dns" || sel === "homes" ? null : b);
+    const flow = [],
+      fl = tr || b,
+      still = isStill();
+    const line = (e) => {
+      const [x1, y1] = P[e.a],
+        [x2, y2] = P[e.z],
+        mx = (x1 + x2) / 2,
+        my = (y1 + y2) / 2,
+        far = (e.a === "p" || e.z === "p") && !(P.cf && e.z === "cf") && !srv(e.a === "p" ? e.z : e.a)?.in && e.z !== "dns";
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1,
+        bend = (far ? -46 : 0) + (e.d ? -34 : 0),
+        nx = -(y2 - y1) / L,
+        ny = (x2 - x1) / L,
+        sg = e.d ? -1 : 1,
+        cx = mx + nx * bend * sg,
+        cy = my + ny * bend * sg;
+      const inTr = cur && e.r.includes(cur),
+        ok = e.r.some((r) => works(r) === "ok"),
+        no = !ok && e.r.some((r) => works(r) === "no"),
+        dead = inTr && works(cur) !== "ok";
+      const col = inTr && !dead ? "var(--go)" : no || dead ? "var(--brown)" : "var(--soft)",
+        w = inTr ? 5 : ok ? 1.8 : 1.6,
+        qx = (x1 + 2 * cx + x2) / 4,
+        qy = (y1 + 2 * cy + y2) / 4;
+      if (fl && e.r.includes(fl) && works(fl) === "ok")
+        flow.push([`M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`, L, fl.k === "asym" ? [0] : [0, 1]]);
+      return [
+        inTr ? 1 : 0,
+        `<path d="M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${w}" ${ok && !dead ? (e.d ? 'stroke-dasharray="10 5"' : "") : 'stroke-dasharray="3 7"'} opacity="${cur && !inTr ? 0.55 : 1}"/>` +
+          (no ? `<path d="M${qx - 6} ${qy - 6}l12 12m0-12l-12 12" stroke="var(--brown)" stroke-width="3"/>` : ""),
+      ];
+    };
+    /* Phone to home is solid only while a phone uses one, home to server while a home is ready. */
+    const hline = () => {
+      if (!hx) return "";
+      const on = hs.some(hup),
+        busy = S.sim !== "dns" && hs.some((h) => h.on && h.phones),
+        [cx, cy] = up ? [W, H * 0.3] : [W * 0.3, H * 1.02],
+        l = (d, ok) =>
+          `<path d="${d}" fill="none" stroke="var(--soft)" stroke-width="1.8" ${ok ? "" : 'stroke-dasharray="3 7"'} opacity="${cur ? 0.55 : 1}"/>`;
+      return l(`M${P.p}Q${cx} ${cy} ${P.homes}`, busy) + l(`M${P.homes}L${P.exit}`, on);
+    };
+    const g = [...Array(6)]
+      .map((_, i) =>
+        up
+          ? `<path d="M0 ${H * 0.48 - 14 - i * 17}Q${W * 0.3} ${H * 0.45 - i * 19} ${W * 0.55} ${H * 0.48 - 10 - i * 17}T${W} ${H * 0.47 - i * 18}"/>`
+          : `<path d="M${W * 0.48 - 14 - i * 22} 0Q${W * 0.45 - i * 24} ${H * 0.3} ${W * 0.48 - 10 - i * 21} ${H * 0.55}T${W * 0.47 - i * 23} ${H}"/>`,
+      )
+      .join("");
+    const wall = up
+        ? `M0 ${H * 0.48}Q${W * 0.3} ${H * 0.45} ${W * 0.55} ${H * 0.48}T${W} ${H * 0.47}`
+        : `M${W * 0.48} 0Q${W * 0.45} ${H * 0.3} ${W * 0.48} ${H * 0.55}T${W * 0.47} ${H}`,
+      sea = wall + (up ? `V${H}H0Z` : `H${W}V0Z`);
+    const nw = Math.min(142, W * (up ? 0.31 : 0.215)),
+      cl = (id) => {
+        const q = cur && legs(cur).flat().includes(id),
+          [w, i] = S.sim.split(":");
+        return (
+          (q && works(cur) === "ok" ? " on" : "") +
+          (sel === id ? " sel" : "") +
+          (((w === "ip" || w === "down") && i === id) || (w === "cf" && id === "cf") ? " bad" : "")
+        );
+      };
+    const node = (id, n, t, c = "") =>
+      `<button class="node ${c}${cl(id)}" style="left:${P[id][0]}px;top:${P[id][1]}px;width:${nw}px" data-a="sel" data-v="${id === "p" ? "" : id}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`;
+    const bits = () =>
+      still
+        ? ""
+        : flow
+            .map(([d, L, ways]) =>
+              ways
+                .map((w) =>
+                  [0, 1, 2]
+                    .map((i) => {
+                      const t = (L / 75).toFixed(2);
+                      return `<text font-size="17" font-weight="800" text-anchor="middle" dy="6" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${(i + w) % 2}<animateMotion dur="${t}s" begin="-${((t * (i + w / 2)) / 3).toFixed(2)}s" repeatCount="indefinite" path="${d}"${w ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ""}/></text>`;
+                    })
+                    .join(""),
+                )
+                .join(""),
+            )
+            .join("");
+    m.innerHTML =
+      `<svg aria-hidden="true"><path d="${sea}" fill="var(--sea)"/><g fill="none" stroke="var(--brown)" opacity=".2">${g}</g><g fill="none"><path d="${wall}" stroke="var(--brown)" stroke-width="13"/><path d="${wall}" stroke="var(--land)" stroke-width="13" stroke-dasharray="1.5 13"/><path d="${wall}" stroke="var(--land)" stroke-width="1.5"/></g>${hline()}${Object.values(
+        E,
+      )
+        .map(line)
+        .sort((a, b) => a[0] - b[0])
+        .map((x) => x[1])
+        .join(
+          "",
+        )}${bits()}</svg><div class="zone" style="left:14px;top:10px">Near the phones</div><div class="zone" style="right:14px;${up ? "bottom:10px" : "top:10px"}">Open internet</div>` +
+      node("p", "Phones", S.people.length + " people") +
+      ins()
+        .map((s) => node(s.id, s.name, s.ip))
+        .join("") +
+      (rs.some((r) => r.k === "dns")
+        ? node("dns", "DNS resolvers", LIVE ? (ins().length ? "best 50, picked nightly" : "each phone picks its own") : "50 in use", "help")
+        : "") +
+      (rs.some((r) => r.k === "cf") ? node("cf", "Cloudflare", "hides the server", "help") : "") +
+      (hx ? node("homes", "Home relays", hs.filter(hup).length + " of " + hs.length + " ready", "help") : "") +
+      lo.map((s) => node(s.id, s.name, s.ip)).join("");
+  };
+  V.servers = () =>
+    head(
+      "Servers",
+      "Add a server and everything is installed for you. Accounts are copied to it automatically.",
+      (LIVE ? "" : '<button data-a="update">Update all servers</button>') + '<button class="go" data-a="add">Add server</button>',
+    ) +
+    `<div class="list">${S.servers.map((s) => `<div class="item"><div><h2>${esc(s.name)}</h2><span class="s">${s.in ? "Relay, passes traffic on" : "Exit, traffic leaves here"}</span></div><div><span class="mono">${s.ip}</span><br><span class="s">${LIVE ? (s.ready ? (s.main ? "Installed. Keeps the accounts for all servers" : "Installed") + (s.dom && s.dom[0] ? ", DNS on " + esc(s.dom[0]) : "") : "<b>Not finished.</b> Open Manage and repair it") : `Running, ${s.load}% busy. ${s.in ? "Tunnel programs up to date" : "3x-ui and tunnel programs up to date"}`}</span></div><div class="row">${LIVE ? "" : `<button data-a="ip" data-v="${s.id}">Change address</button>`}<button data-a="manage" data-v="${s.id}">Manage</button></div></div>`).join("") || '<p style="padding:20px 0">No servers yet.</p>'}</div>
+ <div class="sec note"><h3>How the dashboard signs in</h3><p>It uses its own key, stored only on the computer where you installed it. Server passwords are never asked for or saved.</p></div>`;
+
+  V.routes = () => {
+    const rs = routes(),
+      b = best(rs);
+    return (
+      head(
+        "Routes",
+        "Phones always try the ones that are on, and use the fastest that works.",
+        '<button data-a="test">Test every route</button>',
+      ) +
+      [null, ...ins()]
+        .map(
+          (v, i) =>
+            `<section${i ? ' class="sec"' : ""}><h2>${v ? "Through " + esc(v.name) : "From the phone"}</h2><div class="list" style="margin-top:10px">${rs
+              .filter((r) => r.via === v)
+              .map((r) => {
+                const [c, t] = state(r, b);
+                return `<div class="item"><div><h3>${esc(r.name)}</h3><span class="s">${KIND[r.k].d}</span></div><div><span class="st ${c}">${t}</span><span class="s">, ${sp(r)[0].toLowerCase() + sp(r).slice(1)}</span>${LIVE ? "" : `<div class="bar" aria-hidden="true"><i style="width:${(r.speed / 60) * 100}%"></i></div>`}</div><div class="row">${LIVE && !v ? "" : `<button class="sw" role="switch" aria-checked="${!S.off.includes(r.id)}" aria-label="${esc(r.name)}${v ? " through " + esc(v.name) : ""}" data-a="onoff" data-v="${r.id}"></button>`}</div></div>`;
+              })
+              .join("")}</div></section>`,
+        )
+        .join("") +
+      (LIVE
+        ? ""
+        : `<section class="sec note row"><div style="flex:1"><h3>Only Telegram on the DNS routes</h3><p>Turn this on during a shutdown, so a few people watching video don’t block everyone’s messages.</p></div><button class="sw" role="switch" aria-checked="${S.limit}" aria-label="Only Telegram on the DNS routes" data-a="limit"></button></section>`)
+    );
+  };
+  V.addresses = () =>
+    head("Addresses", "Change an address when it gets blocked. You see who is affected before anything happens.") +
+    `<div class="list">${S.servers.map((s) => `<div class="item"><div><h2>${esc(s.name)}</h2><span class="s">Where phones connect</span></div><div class="mono">${s.ip}</div><div class="row"><button data-a="ip" data-v="${s.id}">Change address</button></div></div>`).join("")}</div>
+ <div class="two sec"><section><h2>Download addresses</h2><p class="s">The asymmetric route can send downloads from any of these. Phones learn about changes by themselves.</p>${outs()
+   .map(
+     (x) =>
+       `<h3 style="margin-top:18px">${esc(x.name)}</h3>${x.down.map((d, i) => `<div class="row" style="border-bottom:1px solid var(--line);min-height:52px"><span class="mono" style="flex:1">${d}</span>${d === x.ip ? "<small>its own, last resort</small>" : `<button class="link" data-a="deldown" data-v="${x.id}" data-i="${i}">Remove</button>`}</div>`).join("")}<button class="link" data-a="adddown" data-v="${x.id}">Add download addresses</button>`,
+   )
+   .join("")}</section>
+ <section><h2>DNS domains</h2><p class="s">The DNS and asymmetric routes run on these. Spare domains keep them alive if one is blocked.</p>${outs()
+   .map(
+     (x) =>
+       `<h3 style="margin-top:18px">${esc(x.name)}</h3>${x.dom.map((d, i) => `<div class="row" style="border-bottom:1px solid var(--line);min-height:52px"><span class="mono" style="flex:1">${esc(d)}</span><button class="link" data-a="deldom" data-v="${x.id}" data-i="${i}">Remove</button></div>`).join("") || '<p class="s">None, so this server has no DNS routes.</p>'}<button class="link" data-a="adddom" data-v="${x.id}">Add domain</button>`,
+   )
+   .join("")}</section></div>`;
+  const gb = (b) => (b / 2 ** 30).toFixed(b && b < 2 ** 30 ? 1 : 0) + " GB";
+  V.people = () =>
+    head(
+      "People",
+      "One account works on every server and route. Accounts are kept in 3x-ui.",
+      '<button data-a="xui">Open 3x-ui</button><button class="go" data-a="person">Add person</button>',
+    ) +
+    `<table class="stack"><thead><tr><th>Name</th><th>Used this month</th><th>Last connected</th><th>${LIVE ? "Account" : "Link"}</th><th></th></tr></thead><tbody>${S.people.map((p, i) => (LIVE ? `<tr><td data-l="Name"><b>${esc(p.name)}</b></td><td data-l="Used">${gb(p.used)}${p.limit ? " of " + gb(p.limit) : ""}${p.limit ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100, (p.used / p.limit) * 100)}%"></i></div>` : ""}</td><td data-l="Connected">${p.last ? new Date(p.last).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Never"}</td><td data-l="Link">${p.on ? "On" : "Switched off"}</td><td data-l=""><button data-a="link" data-v="${i}">Show links</button></td></tr>` : `<tr><td data-l="Name"><b>${esc(p[0])}</b></td><td data-l="Used">${p[1]} of ${p[2]} GB<div class="bar" aria-hidden="true"><i style="width:${(p[1] / p[2]) * 100}%"></i></div></td><td data-l="Connected">${p[3]}</td><td data-l="Link">${p[4] ? "Up to date" : '<span class="tag">Needs the new link</span>'}</td><td data-l=""><button data-a="link" data-v="${i}">Show link</button></td></tr>`)).join("")}</tbody></table>`;
+  /* What phones with problem reports switched on told: see tunnel/homes.py. */
+  const at = (t) =>
+    new Date(t * 1000).toLocaleString([], {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "Asia/Tehran",
+      hourCycle: "h23",
+    });
+
+  V.history = () =>
+    head("History", LIVE ? "Every change made here." : "Every change made here. A copy of the old settings is kept, so you can go back.") +
+    `<div class="list">${S.log.map((l, i) => `<div class="item" style="grid-template-columns:minmax(0,140px) minmax(0,1fr) auto"><span class="s">${l.t}</span><b style="font-weight:600">${esc(l.m)}</b><div>${l.u ? `<button data-a="undo" data-v="${i}">Undo</button>` : ""}</div></div>`).join("")}</div>`;
+  const render = () => {
+    const p = page();
+    $("#nav").innerHTML = Object.entries(PAGES)
+      .map(([k, n]) => `<a href="#${k}"${k === p ? ' aria-current="page"' : ""}>${n}</a>`)
+      .join("");
+    $("#main").innerHTML = V[p]();
+    side();
+    drawMap();
+  };
+  const D = $("#dlg"),
+    open = (t, h) => {
+      D.innerHTML = `<h2 id="dt" style="margin-bottom:14px">${t}</h2>${h}`;
+      if (!D.open) D.showModal();
+    },
+    close = () => {
+      jobNo++;
+      D.close();
+    };
+  const foot = (ok, b = "Cancel") =>
+    `<div class="row end"><button type="button" data-a="close">${b}</button>${ok ? `<button class="go">${ok}</button>` : ""}</div>`;
+  let jobNo = 0;
+  /* Runs a list of steps with visible progress; failAt imitates a failure and the automatic undo. */
+  const job = (title, steps, done, end, failAt = -1) => {
+    const me = ++jobNo;
+    let i = 0;
+    const paint = (bad) =>
+      open(
+        title,
+        `<ol class="steps">${steps.map((s, k) => `<li class="${bad && k === i ? "bad" : k < i ? "" : k === i ? "now" : "wait"}"><span>${bad && k === i ? "✕" : k < i ? "✓" : k === i ? "…" : ""}</span><span>${esc(s)}</span></li>`).join("")}</ol>${bad ? `<div class="note" style="margin-top:16px"><h3>Stopped and put back as it was</h3><p>Another program on the server is using port 53. Stop that program, or continue without the DNS routes and add them later.</p></div><div class="row end" style="margin-top:16px"><button data-a="close">Close</button><button data-a="skipdns">Continue without DNS</button><button class="go" data-a="retry">Try again</button></div>` : i >= steps.length ? `<p style="margin-top:16px"><b>${end}</b></p><div class="row end"><button class="go" data-a="close">Done</button></div>` : '<p class="s" style="margin-top:14px">If a step fails, the server is put back as it was.</p>'}`,
+      );
+    const tick = () => {
+      if (me !== jobNo) return;
+      if (i === failAt) {
+        paint(true);
+        return;
+      }
+      if (i >= steps.length) {
+        done();
+        render();
+        paint();
+        return;
+      }
+      paint();
+      i++;
+      setTimeout(() => {
+        if (me === jobNo) tick();
+      }, 650);
+    };
+    tick();
+  };
+  const ipok = (v) => /^(\d{1,3})(\.\d{1,3}){3}$/.test(v) && v.split(".").every((n) => +n < 256);
+  const change = (m, f) => {
+    const before = copy({ ...S, log: [], sim: "" });
+    f();
+    S.log.unshift({ t: "Just now", m, u: before });
+    render();
+  };
+  let W = {},
+    liveSubmit,
+    liveStart;
+  const addForm = () =>
+    open(
+      "Add a server",
+      `<form id="fadd"><fieldset class="pick" style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:6px">What is it for?</legend><label><input type="radio" name="pl" value="out"${W.pl !== "in" ? " checked" : ""}>Exit server<small>Traffic leaves to the internet here</small></label><label><input type="radio" name="pl" value="in"${W.pl === "in" ? " checked" : ""}>Relay server<small>Phones enter here, traffic is passed on. Optional</small></label></fieldset>
+ <label for="an">Name<input id="an" required maxlength="24" value="${esc(W.name || "")}" placeholder="Third exit"></label><label for="ai">Address<small>From your provider’s email. Needs Ubuntu or Debian.</small><input id="ai" required inputmode="decimal" value="${esc(W.ip || "")}" placeholder="198.51.100.42"></label>
+ <label for="ad">Domain for the DNS routes<small>Optional. Not used for relay servers.</small><input id="ad" value="${esc(W.dom || "")}" placeholder="east.example"></label><p id="err" class="st no" role="alert" style="white-space:normal"></p>${foot("Next")}</form>`,
+    );
+  const keyStep = () =>
+    open(
+      "Let the dashboard in",
+      `<div class="stack2"><p>Open the server’s console on your provider’s website and paste this once. It lets this dashboard sign in to ${esc(W.name)}. No password needed.</p><pre id="cmd">${LIVE ? esc(W.cmd) : 'mkdir -p ~/.ssh && echo "ssh-ed25519 AAAA...your-dashboard-key" >> ~/.ssh/authorized_keys'}</pre><div class="row"><button data-a="copycmd">Copy command</button></div><p class="s">Already added the key when you rented the server? Then skip this.</p><div class="row end"><button data-a="back">Back</button><button class="go" data-a="check">Check the server</button></div></div>`,
+    );
+  const checked = () => {
+    const out = W.pl !== "in";
+    open(
+      "Ready to install",
+      `<div class="stack2"><p><b>${esc(W.name)}</b> at ${esc(W.ip)} answers. ${LIVE ? esc(`${W.f.os}, ${W.f.cpus} processors, ${(W.f.mem / 1024).toFixed(1)} GB memory. ${W.f.note.join(" ")}`) : "Ubuntu 24.04, 2 processors, 4 GB memory, nothing else running."}</p>${LIVE && W.f.domain_ready === false ? `<p class="note">${esc(W.dom)} doesn’t point to this server yet. You can install now. The DNS routes start once you create name servers ns1 and ns2 on the domain, both with the address ${esc(W.ip)}, and make them its name servers.</p>` : ""}<div><h3>What will be installed</h3><ul class="pl">${(out
+        ? [
+            "3x-ui, for accounts and data use",
+            "Direct route",
+            W.dom && "DNS and asymmetric routes on " + esc(W.dom),
+            S.people.length ? "Your " + S.people.length + " existing accounts" : "An account for testing",
+          ]
+        : [
+            "The entry for phones",
+            "Tunnels to " +
+              (outs()
+                .map((s) => esc(s.name))
+                .join(" and ") || "your exit servers, once you add one"),
+            "The daily check for working DNS resolvers",
+          ]
+      )
+        .concat("A firewall that opens only the needed ports")
+        .filter(Boolean)
+        .map((x) => `<li>${x}</li>`)
+        .join(
+          "",
+        )}</ul></div><p class="s">Files are sent from this dashboard, so it works even if the server can’t reach the sites they come from.</p><div class="row end">${LIVE ? "" : '<button class="link" data-a="failinstall">Preview a failed install</button>'}<button data-a="close">Cancel</button><button class="go" data-a="install">Install</button></div></div>`,
+    );
+  };
+  const install = (fail, nodns) => {
+    const out = W.pl !== "in",
+      dom = out && W.dom && !nodns;
+    const st = [
+      "Save a copy of the server’s settings",
+      "Update the system",
+      ...(out
+        ? [
+            "Install 3x-ui",
+            "Set up the direct route",
+            ...(dom || fail ? ["Set up the DNS and asymmetric routes"] : []),
+            "Copy the accounts",
+          ]
+        : ["Set up the entry for phones", "Connect it to the exit servers", "Find working DNS resolvers"]),
+      "Close unused ports",
+      "Test every route",
+    ];
+    job(
+      "Installing " + esc(W.name),
+      st,
+      () =>
+        change(W.name + " was installed and tested", () => {
+          const id = "s" + Date.now();
+          S.servers.push(
+            out
+              ? { id, name: W.name, ip: W.ip, load: 2, down: [W.ip], dom: dom ? [W.dom] : [] }
+              : { id, name: W.name, in: 1, ip: W.ip, load: 2 },
+          );
+          sel = id;
+          if (S.people.length && (out || 1)) S.people.forEach((p) => (p[4] = 0));
+        }),
+      out
+        ? "Installed, and all its routes work. People need the new link to use it from their phones."
+        : "Installed and connected. People need the new link to use it.",
+      fail ? 4 : -1,
+    );
+  };
+  const linkBox = (n) =>
+    `<pre id="cmd">varyan://account/${esc(n.toLowerCase().replace(/\W+/g, "-"))}/sample-link</pre><div class="row"><button type="button" data-a="copycmd">Copy link</button></div><p class="s">Send it privately. Anyone who has it can use the account.</p>`;
+  const A = {
+    motion: () => {
+      motion = isStill() ? "on" : "off";
+      try {
+        localStorage.setItem("motion", motion);
+      } catch {}
+      showMotion();
+      drawMap();
+    },
+    sel: (v) => {
+      sel = v && sel !== v ? v : null;
+      side();
+      drawMap();
+      if (v && innerWidth < 940 && srv(v)) $("#side").scrollIntoView({ block: "nearest" });
+    },
+    add: (v) => {
+      W = { pl: v || "out" };
+      addForm();
+    },
+    back: addForm,
+    close,
+    check: () =>
+      job(
+        "Checking " + esc(W.name),
+        ["Sign in with the key", "Look at the system", "Check that the ports are free"],
+        () => setTimeout(checked, 0),
+        "",
+      ),
+    install: () => install(),
+    failinstall: () => install(true),
+    retry: () => install(),
+    skipdns: () => install(false, true),
+    test: () => {
+      const s = S.sim;
+      S.sim = "";
+      render();
+      job(
+        "Testing every route",
+        routes()
+          .filter((r) => works(r) !== "off")
+          .map((r) => r.name + (r.via ? " through " + r.via.name : "")),
+        () => {
+          log("Every route was tested");
+        },
+        "All routes that are on work.",
+      );
+    },
+    update: () =>
+      job(
+        "Updating all servers",
+        S.servers.flatMap((s) => ["Update " + s.name, "Test " + s.name]),
+        () => log("All servers were updated"),
+        "Everything is up to date. Servers were updated one at a time, so nobody was cut off.",
+      ),
+    onoff: (v) => {
+      const r = routes().find((r) => r.id === v),
+        off = S.off.includes(v);
+      change(
+        r.name + (r.via ? " through " + r.via.name : "") + " was turned " + (off ? "on" : "off"),
+        () => (S.off = off ? S.off.filter((x) => x !== v) : [...S.off, v]),
+      );
+    },
+    limit: () => change("Telegram-only limit was turned " + (S.limit ? "off" : "on"), () => (S.limit = !S.limit)),
+    ip: (v) => {
+      const s = srv(v),
+        n = S.people.length;
+      W = { id: v };
+      open(
+        "Change the address of " + esc(s.name),
+        `<form id="fip"><p>Now <span class="mono">${s.ip}</span></p><label for="ni">New address<small>Add it to the server at your provider first.</small><input id="ni" required inputmode="decimal" placeholder="198.51.100.42"></label><div><h3>What will happen</h3><ul class="pl"><li>The new address is tested before the old one is dropped.</li>${s.in ? `<li>${n} people need a new link to connect through ${esc(s.name)}. Their other routes keep working.</li>` : `<li>${n} people need a new link for the direct route to ${esc(s.name)}.</li>${ins().length ? `<li>Anyone connecting through ${esc(ins()[0].name)} notices nothing.</li>` : ""}${s.dom.length ? `<li>You must also update the name server address of ${esc(s.dom.join(", "))} where you bought it.</li>` : ""}`}</ul></div><p id="err" class="st no" role="alert" style="white-space:normal"></p>${foot("Change address")}</form>`,
+      );
+    },
+    manage: (v) => {
+      const s = srv(v);
+      open(
+        esc(s.name),
+        `<div class="stack2"><p class="mono">${s.ip}</p><div class="row"><button data-a="reinstall" data-v="${v}">Repair or reinstall</button><button data-a="replace" data-v="${v}">Move to a new server</button><button data-a="remove" data-v="${v}">Remove</button></div><p class="s">Repair fixes missing or changed parts and keeps the accounts. Moving installs a new server first, then switches over.</p>${foot("", "Close")}</div>`,
+      );
+    },
+    reinstall: (v) => {
+      const s = srv(v);
+      job(
+        "Repairing " + esc(s.name),
+        ["Save a copy of the settings", "Compare with what should be installed", "Fix what differs", "Test its routes"],
+        () => log(s.name + " was repaired"),
+        "Everything on it works.",
+      );
+    },
+    replace: (v) => {
+      const s = srv(v);
+      W = { pl: s.in ? "in" : "out", name: s.name + " new" };
+      addForm();
+    },
+    remove: (v) => {
+      const s = srv(v),
+        left = outs().filter((x) => x !== s).length;
+      open(
+        "Remove " + esc(s.name) + "?",
+        `<div class="stack2"><p>${!s.in && !left ? "<b>This is your only exit server. Everyone will be cut off.</b>" : "People move to the other routes. The programs are removed from the server, but the server itself stays yours."}</p><div class="row end"><button data-a="close">Cancel</button><button class="go" data-a="removeyes" data-v="${v}">Remove</button></div></div>`,
+      );
+    },
+    removeyes: (v) => {
+      const s = srv(v);
+      close();
+      sel = null;
+      change(s.name + " was removed", () => {
+        S.servers = S.servers.filter((x) => x.id !== v);
+        if (S.sim.endsWith(":" + v)) S.sim = "";
+      });
+      toast("Removed. You can undo this in History.");
+    },
+    adddown: (v) => {
+      W = { id: v };
+      open(
+        "Add download addresses",
+        `<form id="fdown"><p>List the blocks or single addresses you own, one per line. They don’t need to be on a server.</p><label for="ni">Your addresses<textarea id="ni" required rows="4" placeholder="198.51.100.0/24&#10;203.0.113.42" style="display:block;width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card);color:inherit"></textarea></label><p class="s">Phones start using them by themselves. Nobody is disconnected.</p><p id="err" class="st no" role="alert" style="white-space:normal"></p>${foot("Add addresses")}</form>`,
+      );
+    },
+    deldown: (v, i) => change("Download address " + srv(v).down[i] + " was removed", () => srv(v).down.splice(i, 1)),
+    adddom: (v) => {
+      W = { id: v };
+      open(
+        "Add a domain",
+        `<form id="fdom"><label for="nd">Domain<small>Short names work better.</small><input id="nd" required pattern="[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}" placeholder="west.example"></label><div><h3>First, where you bought it</h3><ul class="pl"><li>Create name servers ns1 and ns2 on the domain, both with the address <span class="mono">${srv(v).ip}</span>.</li><li>Make those two the domain’s name servers.</li></ul></div>${foot("Check and add")}</form>`,
+      );
+    },
+    deldom: (v, i) => change(srv(v).dom[i] + " was removed from " + srv(v).name, () => srv(v).dom.splice(i, 1)),
+    person: () =>
+      open(
+        "Add a person",
+        `<form id="fper"><label for="pn">Name<input id="pn" required maxlength="30"></label><label for="pg">Data each month, in GB<input id="pg" type="number" min="0" max="2000" value="100" required></label><p class="s">The account is created in 3x-ui and copied to every server.</p><p id="err" class="st no" role="alert" style="white-space:normal"></p>${foot("Create account")}</form>`,
+      ),
+    link: (v) => {
+      const p = S.people[v];
+      open(
+        "Link for " + esc(p[0]),
+        `<div class="stack2">${linkBox(p[0])}<div class="row end"><button data-a="close">Close</button>${p[4] ? "" : `<button class="go" data-a="sent" data-v="${v}">I sent the new link</button>`}</div></div>`,
+      );
+    },
+    sent: (v) => {
+      S.people[v][4] = 1;
+      close();
+      render();
+    },
+    xui: () => toast("In the real dashboard this opens your 3x-ui."),
+    copycmd: () =>
+      navigator.clipboard.writeText($("#cmd").textContent).then(
+        () => toast("Copied"),
+        () => toast("Select the text and copy it by hand."),
+      ),
+    undo: (v) => {
+      const l = S.log[v],
+        lg = S.log;
+      lg.splice(0, +v + 1);
+      S = { ...copy(l.u), log: lg, sim: "" };
+      lg.unshift({ t: "Just now", m: "Undone: " + l.m });
+      sel = null;
+      render();
+      toast("Put back as it was.");
+    },
+    empty: () => {
+      S = { servers: [], off: [], limit: false, sim: "", people: [], log: [] };
+      sel = null;
+      location.hash = "map";
+      render();
+      scrollTo(0, 0);
+    },
+    reset: () => {
+      S = copy(SAMPLE);
+      sel = null;
+      render();
+      scrollTo(0, 0);
+    },
+  };
+  if (LIVE) {
+    const api = async (p, b) => {
+      const q = await fetch(
+        "/api/" + p,
+        b ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) } : {},
+      ).catch(() => {
+        throw Error("The dashboard has stopped. Start it again on your computer.");
+      });
+      const d = await q.json().catch(() => ({ error: "Open the address that the dashboard printed when it started." }));
+      if (!q.ok) throw Error(d.error);
+      return d;
+    };
+    const oops = (e) => {
+      const b = $("#err");
+      if (D.open && b) b.textContent = e.message;
+      else open("That didn’t work", `<p style="white-space:pre-line">${esc(e.message)}</p>${foot("", "Close")}`);
+    };
+    const load = async () => {
+      const d = await api("state");
+      S.servers = d.servers.map((s) => ({ ...s, in: s.kind === "entry", down: [s.ip], dom: s.domain ? [s.domain] : [] }));
+      S.homes = d.homes;
+      S.raw = d.routes;
+      S.off = d.off;
+      S.log = d.log;
+      if (sel && !srv(sel) && !d.routes.some((q) => q.id === sel) && sel !== "dns" && !(sel === "homes" && d.homes?.length)) sel = null;
+      render();
+      if (d.servers.some((s) => s.main && s.ready))
+        api("people").then(
+          (x) => {
+            S.people = x.people;
+            render();
+          },
+          (e) => {
+            if (page() === "people") toast("Could not read the accounts: " + e.message);
+          },
+        );
+    };
+    const watch = async (id, then) => {
+      const me = ++jobNo;
+      for (;;) {
+        const j = await api("job/" + id);
+        if (me !== jobNo) return;
+        const bad = j.state === "failed" || j.state === "undoing";
+        if (j.state === "done" && then) {
+          then(j);
+          return;
+        }
+        open(
+          esc(j.title),
+          `<ol class="steps">${j.steps.map((s, k) => `<li class="${bad && k === j.at ? "bad" : k < j.at ? "" : k === j.at ? "now" : "wait"}"><span>${bad && k === j.at ? "✕" : k < j.at ? "✓" : k === j.at ? "…" : ""}</span><span>${esc(s)}</span></li>`).join("")}</ol>` +
+            (j.state === "running"
+              ? '<p class="s" style="margin-top:14px">This can take a few minutes. If a step fails, it is put back as it was.</p>'
+              : j.state === "undoing"
+                ? '<p style="margin-top:14px"><b>A step failed. Putting things back…</b></p>'
+                : `<div class="${bad ? "note" : ""}" style="margin-top:16px"><p style="white-space:pre-line">${esc(j.text)}</p></div><div class="row end" style="margin-top:14px"><button class="go" data-a="close">${bad ? "Close" : "Done"}</button></div>`),
+        );
+        if (j.state === "done" || j.state === "failed") {
+          await load();
+          return;
+        }
+        await new Promise((f) => setTimeout(f, 700));
+      }
+    };
+    const run = (p, b, then) =>
+      api(p, b)
+        .then((d) => watch(d.job, then))
+        .catch(oops);
+    const what = () => ({ kind: W.pl === "in" ? "entry" : "exit", name: W.name, ip: W.ip, domain: W.dom });
+    const show = (n, l) =>
+      open(
+        "Links for " + esc(n),
+        `<div class="stack2"><p>Send these privately. Anyone who has them can use the account. ${l[0] && l[0].link.startsWith("varyan:") ? "The first is for the Varyan app, which then picks the route by itself. The others are single routes, for Varyan or" : "They work in"} apps such as v2rayNG and Streisand.</p>${l.map((x, i) => `<div><h3>${esc(x.name)}</h3><pre id="l${i}" style="max-height:84px;overflow:auto">${esc(x.link)}</pre><button type="button" class="link" data-a="copylink" data-v="l${i}">Copy</button></div>`).join("")}${foot("", "Close")}</div>`,
+      );
+    Object.assign(A, {
+      check: () =>
+        run("check", what(), (j) => {
+          W.f = j.result;
+          checked();
+        }),
+      install: () => run("install", what()),
+      test: () => run("test", {}),
+      onoff: (v) => run("switch", { route: v, on: S.off.includes(v) }),
+      reinstall: (v) => run("repair", { id: v }),
+      manage: (v) => {
+        const s = srv(v);
+        open(
+          esc(s.name),
+          `<div class="stack2"><p class="mono">${esc(s.ip)}</p><div class="row"><button data-a="reinstall" data-v="${v}">Repair</button></div><p class="s">Repair fixes missing or changed parts, updates older programs and tests every route. Accounts are kept. People are disconnected for a few seconds.</p>${foot("", "Close")}</div>`,
+        );
+      },
+      link: (v) =>
+        api("links", { name: S.people[v].name })
+          .then((d) => show(S.people[v].name, d.links))
+          .catch(oops),
+      copylink: (v) =>
+        navigator.clipboard.writeText($("#" + v).textContent).then(
+          () => toast("Copied"),
+          () => toast("Select the text and copy it by hand."),
+        ),
+      xui: () => {
+        toast("Connecting to 3x-ui…");
+        api("xui", {}).then(
+          (d) =>
+            open(
+              "Open 3x-ui",
+              `<div class="stack2"><p>Sign in with these. The address works only on this computer, while the dashboard is running.</p><p>Name <span class="mono">${esc(d.user)}</span><br>Password <span class="mono">${esc(d.password)}</span></p><div class="row end"><button data-a="close">Close</button><a class="btn go" style="border-radius:6px;text-decoration:none;font-weight:600" href="${esc(d.url)}" target="_blank" rel="noopener">Open 3x-ui</a></div></div>`,
+            ),
+          oops,
+        );
+      },
+    });
+
+    liveSubmit = (f) => {
+      const v = (i) => $("#" + i).value.trim();
+      if (f === "fadd") {
+        W = { ...W, pl: document.querySelector("[name=pl]:checked").value, name: v("an"), ip: v("ai"), dom: v("ad") };
+        if (!ipok(W.ip)) {
+          $("#err").textContent = "That isn’t a full address. It looks like 198.51.100.42.";
+          return;
+        }
+        api("key")
+          .then((d) => {
+            W.cmd = d.command;
+            keyStep();
+          })
+          .catch(oops);
+      }
+      if (f === "fper") {
+        const n = v("pn");
+        api("person", { name: n, gb: v("pg") })
+          .then((d) => {
+            show(n, d.links);
+            load();
+          })
+          .catch(oops);
+      }
+    };
+    $("footer").innerHTML =
+      '<div class="wrap row"><small style="flex:1 1 300px">Runs on this computer only. The keys to your servers are in the dashboard’s data folder. Keep a safe copy of it.</small>' +
+      motionButton +
+      "</div>";
+    liveStart = () =>
+      api("state")
+        .then((d) => load().then(() => d.running && watch(d.running)))
+        .catch(oops);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]");
+    if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b.dataset.i);
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "sim") {
+      S.sim = e.target.value;
+      sel = null;
+      render();
+      $("#sim").focus();
+    }
+  });
+  const used = (ip) => S.servers.some((s) => s.ip === ip || s.down?.includes(ip));
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (LIVE) return liveSubmit(e.target.id);
+    const f = e.target.id,
+      v = (i) => $("#" + i).value.trim(),
+      bad = (m) => {
+        $("#err").textContent = m;
+      };
+    if (f === "fadd") {
+      W = { pl: e.target.pl.value, name: v("an"), ip: v("ai"), dom: v("ad") };
+      if (!ipok(W.ip)) return bad("That isn’t a full address. It looks like 198.51.100.42.");
+      if (used(W.ip)) return bad("One of your servers already has this address.");
+      keyStep();
+    }
+    if (f === "fdown") {
+      const l = [
+          ...new Set(
+            v("ni")
+              .split(/[\s,]+/)
+              .filter(Boolean),
+          ),
+        ],
+        s = srv(W.id),
+        no = l.find((x) => {
+          const [a, b] = x.split("/");
+          return !ipok(a) || (b !== undefined && !(/^\d+$/.test(b) && b >= 16 && b <= 32));
+        }),
+        dup = l.find(used);
+      if (!l.length) return bad("Add at least one address.");
+      if (no) return bad(no + " isn’t an address or a block. They look like 198.51.100.42 and 198.51.100.0/24.");
+      if (dup) return bad(dup + " is already in use.");
+      const one = l.length === 1,
+        t = one ? "Download address " + l[0] + " was" : l.length + " download addresses were";
+      job(
+        "Adding " + (one ? l[0] : l.length + " addresses"),
+        ["Save the list", "Send test downloads from them", "Tell the phones"],
+        () => change(t + " added to " + s.name, () => s.down.unshift(...l)),
+        "Added. Phones will try them first.",
+      );
+    }
+    if (f === "fip") {
+      const ip = v("ni"),
+        s = srv(W.id);
+      if (!ipok(ip)) return bad("That isn’t a full address. It looks like 198.51.100.42.");
+      if (used(ip)) return bad("This address is already in use.");
+      job(
+        "Changing the address",
+        ["Save a copy of the settings", "Check that the new address answers", "Point the tunnels to it", "Test every route"],
+        () =>
+          change(s.name + " moved from " + s.ip + " to " + ip, () => {
+            if (s.down) s.down = s.down.map((d) => (d === s.ip ? ip : d));
+            s.ip = ip;
+            S.people.forEach((p) => (p[4] = 0));
+          }),
+        "Changed. The People page shows who still needs the new link.",
+      );
+    }
+    if (f === "fdom") {
+      const d = v("nd").toLowerCase(),
+        s = srv(W.id);
+      job(
+        "Adding " + esc(d),
+        ["Check the name servers", "Start the DNS tunnel on it", "Test it"],
+        () =>
+          change(d + " was added to " + s.name, () => {
+            s.dom.push(d);
+            S.people.forEach((p) => (p[4] = 0));
+          }),
+        "Added. People need the new link to use it from their phones.",
+      );
+    }
+    if (f === "fper") {
+      const n = v("pn");
+      change("Account for " + n + " was created", () => S.people.push([n, 0, +v("pg"), "never", 1]));
+      open("Link for " + esc(n), `<div class="stack2">${linkBox(n)}${foot("", "Close")}</div>`);
+    }
+  });
+  D.addEventListener("cancel", () => jobNo++);
+  addEventListener("hashchange", () => {
+    sel = null;
+    render();
+    scrollTo(0, 0);
+  });
+  const ro = new ResizeObserver(() => drawMap());
+  ro.observe($("#main"));
+  const h = window.claude?.hot,
+    start = (d) => {
+      if (d?.S) S = d.S;
+      render();
+    };
+  h?.snapshot?.(() => ({ S }));
+  showMotion();
+  render();
+  LIVE ? liveStart() : h?.ready ? h.ready(start) : start(h?.data);
+}
+</script></body></html>

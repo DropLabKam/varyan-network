@@ -1,0 +1,9 @@
+# the keys to your servers
+data/
+__pycache__/
+*.pyc
+# extra files for the DNS and asymmetric routes, given out separately
+files/asym.gz
+files/dns-client.gz
+files/dns-server.gz
+files/resolvers.txt
